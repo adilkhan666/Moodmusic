@@ -1,0 +1,130 @@
+{% extends 'moodmusic/base.html' %}
+{% block title %}MoodMusic — Басты бет{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-text">
+    <h1>Музыка арқылы<br><span class="gradient-text">көңіл-күйіңді</span><br>анықта</h1>
+    <p class="hero-sub">Тыңдаған әніңнің жанры, темпі және мәтіні бойынша эмоциялық жағдайыңды білу</p>
+    <div class="hero-btns">
+      {% if user.is_authenticated %}
+        <a href="{% url 'analyze' %}" class="btn btn-primary">🎵 Музыка анализдеу</a>
+        <a href="{% url 'history' %}" class="btn btn-ghost">📊 Тарихым</a>
+      {% else %}
+        <a href="{% url 'register' %}" class="btn btn-primary">Бастау →</a>
+        <a href="{% url 'login' %}" class="btn btn-ghost">Кіру</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="mood-orb" id="moodOrb">
+      <div class="orb-inner">🎵</div>
+      <div class="orb-ring r1"></div>
+      <div class="orb-ring r2"></div>
+      <div class="orb-ring r3"></div>
+    </div>
+  </div>
+</section>
+
+<section class="stats-row">
+  <div class="stat-card">
+    <div class="stat-num">6</div>
+    <div class="stat-label">Эмоция түрі</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">{{ recent|length }}</div>
+    <div class="stat-label">Соңғы анализдер</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-num">AI</div>
+    <div class="stat-label">Powered</div>
+  </div>
+</section>
+
+{% if recent %}
+<section class="section">
+  <h2 class="section-title">🕐 Соңғы анализдер</h2>
+  <div class="cards-grid">
+    {% for log in recent %}
+    <div class="mood-card">
+      <div class="mood-icon">{{ log.get_mood_emoji }}</div>
+      <div class="mood-info">
+        <div class="mood-song">{{ log.song }}</div>
+        <div class="mood-label">{{ log.get_mood_display }}</div>
+        <div class="mood-meta">{{ log.user.username }} · {{ log.analyzed_at|date:"d.m H:i" }}</div>
+      </div>
+      <div class="mood-conf">{{ log.confidence_percent }}%</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <h2 class="section-title">🎭 Эмоция статистикасы</h2>
+  <div class="chart-container">
+    <canvas id="moodChart" height="80"></canvas>
+  </div>
+</section>
+
+<section class="section">
+  <h2 class="section-title">⚡ Мүмкіндіктер</h2>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🎵</div>
+      <h3>Музыка анализі</h3>
+      <p>Ән атауы мен орындаушы бойынша нәтиже аласыз</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🧠</div>
+      <h3>AI болжам</h3>
+      <p>NLP және аудио анализ арқылы дәл эмоция анықтайды</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">📈</div>
+      <h3>Тарих & Есеп</h3>
+      <p>Апталық эмоциялық динамиканы бақылаңыз</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🎯</div>
+      <h3>Playlist ұсыну</h3>
+      <p>Көңіл-күйіңізге сәйкес музыка ұсынылады</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+const moodData = {{ mood_stats|safe }};
+const moodColors = {
+  happy: '#f7c948', sad: '#6fa8dc', aggressive: '#e06666',
+  calm: '#93c47d', anxious: '#a64d79', romantic: '#ff6d9d'
+};
+const labels = Object.keys(moodData).map(k => ({
+  happy:'😊 Қуаныш', sad:'😢 Қайғы', aggressive:'😤 Энергия',
+  calm:'😌 Тыныштық', anxious:'😰 Мазасыздық', romantic:'❤️ Романтика'
+}[k] || k));
+const ctx = document.getElementById('moodChart');
+if (ctx && Object.keys(moodData).length) {
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{
+        data: Object.values(moodData),
+        backgroundColor: Object.keys(moodData).map(k => moodColors[k] || '#888'),
+        borderWidth: 0,
+      }]
+    },
+    options: {
+      plugins: { legend: { labels: { color: '#e8e8f0', font: { family: 'Space Grotesk' } } } },
+      cutout: '65%',
+    }
+  });
+} else if (ctx) {
+  ctx.parentElement.innerHTML = '<p class="muted-text" style="text-align:center;padding:40px">Әлі анализ жоқ. Бірінші болыңыз! 🎵</p>';
+}
+</script>
+{% endblock %}

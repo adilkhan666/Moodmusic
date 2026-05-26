@@ -1,0 +1,168 @@
+{% extends 'moodmusic/base.html' %}
+{% block title %}ТЗ — MoodMusic{% endblock %}
+
+{% block content %}
+<div class="tz-layout">
+  <!-- LEFT: TIMELINE -->
+  <div class="tz-sidebar">
+    <div class="tz-sidebar-title">📅 Күнтізбе (19.05–29.05)</div>
+    <div class="tz-team">
+      <span class="team-tag">Данияр · Backend</span>
+      <span class="team-tag">Тамерлан · ML</span>
+      <span class="team-tag">Әділхан · Frontend</span>
+    </div>
+
+    {% for day_num, data in days.items %}
+    <div class="day-block" id="day-{{ day_num }}">
+      <div class="day-header" onclick="toggleDay({{ day_num }})">
+        <div class="day-dot {% if data.tasks|length == data.tasks|dictsort:'is_done'|length %}done{% endif %}"></div>
+        <div class="day-info">
+          <span class="day-date">{{ data.date }}</span>
+          <span class="day-title">{{ data.title }}</span>
+        </div>
+        <span class="day-arrow">▾</span>
+      </div>
+      <div class="day-tasks" id="tasks-{{ day_num }}">
+        {% for task in data.tasks %}
+        <div class="task-item {% if task.is_done %}done{% endif %}" onclick="toggleTask({{ task.id }}, this)">
+          <span class="task-check">{% if task.is_done %}✅{% else %}⬜{% endif %}</span>
+          <span class="task-text">{{ task.title }}</span>
+        </div>
+        {% empty %}
+        <div class="task-item muted">Тапсырма жоқ</div>
+        {% endfor %}
+      </div>
+    </div>
+    {% empty %}
+    <div style="padding:20px;color:var(--muted)">
+      python manage.py seed_tz командасын іске қосыңыз
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- RIGHT: AI CHAT -->
+  <div class="tz-chat">
+    <div class="chat-header">
+      <div class="chat-header-info">
+        <div class="chat-avatar">🤖</div>
+        <div>
+          <div class="chat-name">MoodMusic AI Ассистент</div>
+          <div class="chat-status">● Онлайн · ТЗ толық оқылды</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-msg ai">
+        <div class="chat-bubble">
+          Сәлем! 👋 Мен <strong>MoodMusic Analyzer</strong> жобаңыздың ТЗ-сын толық білемін.<br><br>
+          Данияр, Тамерлан, Әділхан — кез келген сұрақ қойыңыздар:
+          код мысалдары, архитектура, API баптау, деплой — бәрін түсіндіремін!
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-quick">
+      <button class="quick-pill" onclick="sendQuick('Бүгін 22.05 — не істеу керек?')">📌 Бүгін не істеу керек?</button>
+      <button class="quick-pill" onclick="sendQuick('Spotify API OAuth 2.0 баптау жолын көрсет')">🎵 Spotify OAuth</button>
+      <button class="quick-pill" onclick="sendQuick('librosa арқылы BPM анализі Python кодын жаз')">🐍 librosa код</button>
+      <button class="quick-pill" onclick="sendQuick('PostgreSQL users, songs, mood_logs кестелерін жасайтын SQL жаз')">🗄️ SQL кестелер</button>
+      <button class="quick-pill" onclick="sendQuick('JWT аутентификация Node.js Express-та қалай жасалады?')">🔐 JWT Auth</button>
+    </div>
+
+    <div class="chat-input-row">
+      <textarea id="chatInput" class="chat-textarea" placeholder="Сұрақ жазыңыз..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"
+        oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+      <button class="chat-send-btn" onclick="sendMessage()" id="sendBtn">➤</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let chatHistory = [];
+
+function toggleDay(num) {
+  const tasks = document.getElementById('tasks-' + num);
+  tasks.style.display = tasks.style.display === 'none' ? 'block' : 'none';
+}
+
+function toggleTask(taskId, el) {
+  const isDone = el.classList.toggle('done');
+  el.querySelector('.task-check').textContent = isDone ? '✅' : '⬜';
+  fetch('/api/toggle-task/' + taskId + '/', {
+    method: 'POST',
+    headers: {'X-CSRFToken': getCookie('csrftoken')}
+  }).catch(() => {});
+}
+
+function getCookie(name) {
+  return document.cookie.split(';').map(c => c.trim())
+    .find(c => c.startsWith(name + '='))?.split('=')[1] || '';
+}
+
+function appendMsg(role, text) {
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + role;
+  div.innerHTML = `<div class="chat-bubble">${text.replace(/\n/g,'<br>').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/`(.*?)`/g,'<code>$1</code>')}</div>`;
+  const container = document.getElementById('chatMessages');
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'chat-msg ai';
+  div.id = 'typing-indicator';
+  div.innerHTML = '<div class="chat-bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+  document.getElementById('chatMessages').appendChild(div);
+  document.getElementById('chatMessages').scrollTop = 99999;
+}
+
+function hideTyping() {
+  const t = document.getElementById('typing-indicator');
+  if (t) t.remove();
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('sendBtn').disabled = true;
+
+  appendMsg('user', text);
+  chatHistory.push({role: 'user', content: text});
+  showTyping();
+
+  try {
+    const resp = await fetch('/api/chat/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCookie('csrftoken')
+      },
+      body: JSON.stringify({message: text, history: chatHistory.slice(-10)})
+    });
+    const data = await resp.json();
+    hideTyping();
+    const reply = data.reply || 'Қате орын алды.';
+    appendMsg('ai', reply);
+    chatHistory.push({role: 'assistant', content: reply});
+  } catch (e) {
+    hideTyping();
+    appendMsg('ai', '⚠️ Сервермен байланыс жоқ.');
+  }
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function sendQuick(text) {
+  document.getElementById('chatInput').value = text;
+  sendMessage();
+}
+</script>
+{% endblock %}

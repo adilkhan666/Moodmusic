@@ -1,0 +1,49 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}MoodMusic{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/main.css' %}">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="{% url 'index' %}" class="nav-logo">Mood<span>Music</span></a>
+  <div class="nav-links">
+    <a href="{% url 'index' %}" class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}">🏠 Басты</a>
+    <a href="{% url 'analyze' %}" class="{% if request.resolver_match.url_name == 'analyze' %}active{% endif %}">🎵 Анализ</a>
+    <a href="{% url 'history' %}" class="{% if request.resolver_match.url_name == 'history' %}active{% endif %}">📊 Тарих</a>
+    <a href="{% url 'tz' %}" class="{% if request.resolver_match.url_name == 'tz' %}active{% endif %}">📋 ТЗ</a>
+  </div>
+  <div class="nav-user">
+    {% if user.is_authenticated %}
+      <span class="user-name">👤 {{ user.username }}</span>
+      <a href="{% url 'logout' %}" class="btn-sm">Шығу</a>
+    {% else %}
+      <a href="{% url 'login' %}" class="btn-sm">Кіру</a>
+      <a href="{% url 'register' %}" class="btn-sm btn-accent">Тіркелу</a>
+    {% endif %}
+  </div>
+</nav>
+
+<main class="main-content">
+  {% if messages %}
+    {% for msg in messages %}
+      <div class="alert alert-{{ msg.tags }}">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <span>MoodMusic Analyzer © 2025</span>
+  <span>Данияр · Тамерлан · Әділхан</span>
+</footer>
+
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

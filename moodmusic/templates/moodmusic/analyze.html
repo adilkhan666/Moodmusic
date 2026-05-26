@@ -1,0 +1,108 @@
+{% extends 'moodmusic/base.html' %}
+{% block title %}Анализ — MoodMusic{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🎵 Музыка Анализі</h1>
+  <p class="page-sub">Ән атауын жазыңыз — AI көңіл-күйді анықтайды</p>
+</div>
+
+<div class="analyze-layout">
+  <div class="analyze-form-col">
+    <div class="card">
+      <h2 class="card-title">Ән туралы ақпарат</h2>
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">🎵 Ән атауы *</label>
+          <input type="text" name="title" class="form-input" placeholder="мысалы: Blinding Lights" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🎤 Орындаушы</label>
+          <input type="text" name="artist" class="form-input" placeholder="мысалы: The Weeknd">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">
+          🔍 Анализдеу
+        </button>
+      </form>
+
+      <div class="divider">немесе мысал таңдаңыз</div>
+      <div class="examples-grid">
+        {% for example in examples %}
+        <button class="example-btn" onclick="fillExample('{{ example.0 }}', '{{ example.1 }}')">
+          {{ example.0 }}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="analyze-result-col">
+    {% if result %}
+    <div class="result-card animate-in">
+      <div class="result-header">
+        <div class="result-emoji">
+          {% if result.mood == 'happy' %}😊
+          {% elif result.mood == 'sad' %}😢
+          {% elif result.mood == 'aggressive' %}😤
+          {% elif result.mood == 'calm' %}😌
+          {% elif result.mood == 'anxious' %}😰
+          {% elif result.mood == 'romantic' %}❤️
+          {% endif %}
+        </div>
+        <div>
+          <div class="result-mood-label">{{ result.mood_label }}</div>
+          <div class="result-song">{{ result.song }}</div>
+        </div>
+      </div>
+
+      <div class="confidence-bar-wrap">
+        <div class="conf-label">
+          <span>Сенімділік</span>
+          <span class="conf-pct">{{ result.confidence }}%</span>
+        </div>
+        <div class="conf-bar">
+          <div class="conf-fill" style="width: {{ result.confidence }}%; background: var(--mood-{{ result.mood }})"></div>
+        </div>
+      </div>
+
+      <div class="result-tags">
+        <span class="tag">AI анализі</span>
+        <span class="tag">NLP</span>
+        <span class="tag">Аудио features</span>
+      </div>
+
+      <a href="{% url 'analyze' %}" class="btn btn-ghost btn-full" style="margin-top:16px">↩ Жаңа анализ</a>
+    </div>
+    {% else %}
+    <div class="placeholder-card">
+      <div class="placeholder-icon">🎭</div>
+      <p>Ән атауын жазып, анализдеу батырмасын басыңыз</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const examples = [
+  ['Blinding Lights', 'The Weeknd'],
+  ['Someone Like You', 'Adele'],
+  ['Bohemian Rhapsody', 'Queen'],
+  ['Shape of You', 'Ed Sheeran'],
+  ['Lose Yourself', 'Eminem'],
+  ['Perfect', 'Ed Sheeran'],
+];
+
+// Populate example buttons dynamically
+document.querySelector('.examples-grid').innerHTML = examples.map(([t,a]) =>
+  `<button class="example-btn" onclick="fillExample('${t}','${a}')">${t}</button>`
+).join('');
+
+function fillExample(title, artist) {
+  document.querySelector('input[name=title]').value = title;
+  document.querySelector('input[name=artist]').value = artist;
+}
+</script>
+{% endblock %}

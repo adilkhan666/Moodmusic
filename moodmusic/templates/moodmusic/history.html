@@ -1,0 +1,52 @@
+{% extends 'moodmusic/base.html' %}
+{% block title %}Тарих — MoodMusic{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📊 Менің тарихым</h1>
+  <p class="page-sub">Барлық анализдеген әндеріңіз</p>
+</div>
+
+{% if logs %}
+<div class="history-table-wrap">
+  <table class="history-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Ән</th>
+        <th>Орындаушы</th>
+        <th>Эмоция</th>
+        <th>Сенімділік</th>
+        <th>Күні</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for log in logs %}
+      <tr>
+        <td class="muted">{{ forloop.counter }}</td>
+        <td><strong>{{ log.song.title }}</strong></td>
+        <td class="muted">{{ log.song.artist|default:"—" }}</td>
+        <td>
+          <span class="mood-badge mood-{{ log.mood }}">{{ log.get_mood_display }}</span>
+        </td>
+        <td>
+          <div class="mini-bar">
+            <div class="mini-fill" style="width:{{ log.confidence_percent }}%"></div>
+            <span>{{ log.confidence_percent }}%</span>
+          </div>
+        </td>
+        <td class="muted mono">{{ log.analyzed_at|date:"d.m.y H:i" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">🎵</div>
+  <h3>Анализ жоқ</h3>
+  <p>Бірінші әніңізді анализдеңіз!</p>
+  <a href="{% url 'analyze' %}" class="btn btn-primary">Бастау →</a>
+</div>
+{% endif %}
+{% endblock %}
